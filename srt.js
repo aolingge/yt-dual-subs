@@ -27,8 +27,10 @@
 
   // "00:00:01,200 --> 00:00:03,700" (also accepts a dot as the decimal mark,
   // and the short "0:00:01.2" form some tools write).
-  const TIME_RE =
-    /(\d{1,3}):(\d{1,2}):(\d{1,2})[,.](\d{1,3})\s*-->\s*(\d{1,3}):(\d{1,2}):(\d{1,2})[,.](\d{1,3})/;
+  // Match complete clock tokens. Optional position settings after the end
+  // time are allowed, but overlong fields must never shift or truncate a cue.
+  const CLOCK = String.raw`(\d{1,3}):([0-5]?\d):([0-5]?\d)[,.](\d{1,3})`;
+  const TIME_RE = new RegExp(String.raw`^\s*${CLOCK}\s*-->\s*${CLOCK}(?=\s|$)`);
 
   // The key a file is bound to. It carries the video AND the part, so importing
   // subtitles for one part of a multi-part video can never apply to another.
@@ -78,14 +80,14 @@
       const startMs = toMs(m[1], m[2], m[3], m[4]);
       const endMs = toMs(m[5], m[6], m[7], m[8]);
       const body = cleanText(lines.slice(timeAt + 1));
-      if (!body || !Number.isFinite(startMs) || !Number.isFinite(endMs) || startMs < 0) {
+      if (!body || !Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs) {
         dropped++;
         continue;
       }
       const signature = startMs + "\u0000" + body;
       if (seen.has(signature)) { dropped++; continue; }
       seen.add(signature);
-      cues.push({ start: Math.round(startMs), dur: Math.max(0, Math.round(endMs - startMs)), text: body });
+      cues.push({ start: Math.round(startMs), dur: Math.round(endMs - startMs), text: body });
     }
 
     if (!cues.length) return null;

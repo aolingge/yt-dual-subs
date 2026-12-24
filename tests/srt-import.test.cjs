@@ -66,6 +66,44 @@ test('the parser accepts the time variants real files use', () => {
   ]);
 });
 
+test('malformed clocks are dropped instead of wrapping or matching only part of a timestamp', () => {
+  const srt = load();
+  const invalid = [
+    '00:60:00,000 --> 01:01:00,000',
+    '00:00:60,000 --> 00:02:00,000',
+    '00:00:00,000 --> 00:60:00,000',
+    '00:00:00,000 --> 00:00:60,000',
+    '-00:00:01,000 --> 00:00:02,000',
+    '1000:00:01,000 --> 00:00:02,000',
+    '00:00:01,000 --> 00:00:02,0007'
+  ];
+  const blocks = invalid.map(time => time + '\nUngültig');
+  assert.equal(srt.parse(blocks.join('\n\n')), null);
+
+  // The maximum valid minute/second fields, short fields, dot fraction and
+  // optional SRT positioning after the end time must all keep working.
+  blocks.push('  100:59:59,999 --> 101:0:0.1 X1:0 X2:80 Y1:10 Y2:20\nGültig');
+  const parsed = srt.parse(blocks.join('\n\n'));
+  assert.deepEqual(plain(parsed.cues), [{ start: 363599999, dur: 101, text: 'Gültig' }]);
+  assert.equal(parsed.dropped, invalid.length);
+});
+
+test('a backwards cue cannot hide a valid cue with the same start and text', () => {
+  const srt = load();
+  const reversed = '00:00:05,000 --> 00:00:04,999\nBeispiel';
+  assert.equal(srt.toCues(reversed), null);
+  const parsed = srt.parse([
+    reversed,
+    '00:00:05,000 --> 00:00:06,000\nBeispiel',
+    '00:00:07,500 --> 00:00:07,500\nAugenblick'
+  ].join('\n\n'));
+  assert.deepEqual(plain(parsed.cues), [
+    { start: 5000, dur: 1000, text: 'Beispiel' },
+    { start: 7500, dur: 0, text: 'Augenblick' }
+  ]);
+  assert.equal(parsed.dropped, 1);
+});
+
 test('styling tags are removed but the sentence keeps its punctuation', () => {
   const srt = load();
   const parsed = srt.parse([
