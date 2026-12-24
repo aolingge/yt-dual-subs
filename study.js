@@ -5,6 +5,9 @@
 
   const STORE_KEY = "studyCardsV1";
   const MAX_CARDS = 1000;
+  // Chrome's normal storage.local allowance is 10 MiB. Allow room for the
+  // v1 wrapper and formatting, and never offer a file our importer will reject.
+  const MAX_BACKUP_BYTES = 12 * 1024 * 1024;
   const $study = (id) => document.getElementById(id);
   let cards = [];
   let sourceVideoId = "";
@@ -111,9 +114,15 @@
         return;
       }
       const payload = { format: "yt-dual-subs-study", version: 1, cards };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      const jsonBlob = (space) => new Blob([JSON.stringify(payload, null, space)], {
         type: "application/json;charset=utf-8"
       });
+      let blob = jsonBlob(2);
+      if (blob.size > MAX_BACKUP_BYTES) blob = jsonBlob();
+      if (blob.size > MAX_BACKUP_BYTES) {
+        say(t("studyExportTooLarge", "收藏过大，无法生成可恢复的备份。未下载文件，现有收藏不变。"), "err");
+        return;
+      }
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
@@ -152,7 +161,7 @@
   async function importCards(file) {
     if (!file) return;
     try {
-      if (file.size > 8 * 1024 * 1024) {
+      if (file.size > MAX_BACKUP_BYTES) {
         say(t("studyImportTooLarge", "备份文件过大，已停止导入。"), "err");
         return;
       }

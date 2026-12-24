@@ -24,3 +24,7 @@
   - Exhaustive local oracle: 20,000 synthetic start/end combinations for all two-digit minute and second pairs 00–99 matched expected validity, offsets and durations.
   - Open PRs #3 (CI and docs) and #2 (popup markup and styles) do not touch these files. No live platform, browser, real subtitle, media, payment, account or translation service accessed.
 - Next: review the two isolated subtitle-import commits. No real subtitle, media or live translation used.
+
+## 2026-12-25 — Round-trip saved-sentence backups
+- Shared finite 12 MiB import/export limit (normal Chrome storage.local quota 10 MiB); compact v1 fallback if pretty JSON does not fit, localized error before unusable download, original collection unchanged.
+- Actual Chromium synthetic download/import using extension handlers and isolated storage: 930/930 saved sentences restored byte-identically vs zero on baseline. All 412 Node tests, 14 Python tests, 337 localization checks, exact size-limit and overflow tests passed. No actual installed extension or external video tested.
