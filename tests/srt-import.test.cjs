@@ -117,6 +117,23 @@ test('a file with no usable cue is refused instead of producing an empty track',
   assert.equal(srt.toCues('1\n00:00:01,000 --> 00:00:02,000\n\n'), null);
 });
 
+test('spaces and tabs on separator lines do not merge neighboring cues', () => {
+  const parsed = load().parse([
+    '1', '00:00:00,500 --> 00:00:01,500', 'Erste Zeile', 'zweite Zeile',
+    '  ', '\t',
+    '2', '00:00:02,000 --> 00:00:03,000', 'Zweiter Cue',
+    ' \t',
+    '3', '00:00:04,000 --> 00:00:04,500', 'Dritter Cue'
+  ].join('\r\n'));
+
+  assert.deepEqual(plain(parsed.cues), [
+    { start: 500, dur: 1000, text: 'Erste Zeile zweite Zeile' },
+    { start: 2000, dur: 1000, text: 'Zweiter Cue' },
+    { start: 4000, dur: 500, text: 'Dritter Cue' }
+  ]);
+  assert.equal(parsed.dropped, 0);
+});
+
 test('a BOM and Windows line endings survive the round trip', () => {
   const srt = load();
   const parsed = srt.parse('\uFEFF1\r\n00:00:00,500 --> 00:00:01,500\r\n你好\r\n');

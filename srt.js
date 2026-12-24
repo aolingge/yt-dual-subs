@@ -63,7 +63,8 @@
     const seen = new Set();
     let dropped = 0;
 
-    for (const block of raw.split(/\n{2,}/)) {
+    // Editors can leave spaces or tabs on otherwise blank separator lines.
+    for (const block of raw.split(/\n(?:[ \t]*\n)+/)) {
       const lines = block.split("\n");
       let timeAt = -1;
       for (let i = 0; i < lines.length && i < 4; i++) {
