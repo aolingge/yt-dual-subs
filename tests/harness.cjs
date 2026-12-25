@@ -185,7 +185,7 @@ async function mountContent(options = {}) {
     },
     storage: {
       onChanged: { addListener(fn) { listeners.storageChanged = fn; } },
-      local: { get(_key, done) { done({}); } },
+      local: options.srtStorage || { get(_key, done) { done({}); } },
       sync: {
         get(defaults, done) {
           if (state.dead) invalidated();
@@ -221,6 +221,7 @@ async function mountContent(options = {}) {
     setTimeout(fn) { timeouts.push(fn); return timeouts.length; }, clearTimeout() {},
     setInterval(fn) { timers.push(fn); return timers.length; }, clearInterval() {}
   });
+  if (options.srtStorage) vm.runInContext(fs.readFileSync(path.join(root, 'srt.js'), 'utf8'), context);
   vm.runInContext(fs.readFileSync(path.join(root, 'settings.js'), 'utf8'), context);
   vm.runInContext(fs.readFileSync(path.join(root, 'word-timing.js'), 'utf8'), context);
   vm.runInContext(fs.readFileSync(path.join(root, 'content.js'), 'utf8'), context);
@@ -364,6 +365,9 @@ async function mountContent(options = {}) {
         listeners.runtimeMessage({ type: 'status' }, {}, (value) => { snapshot = value; });
       }
       return snapshot;
+    },
+    importSrt(text, name) {
+      return new Promise(resolve => listeners.runtimeMessage({ type: 'importSrt', text, name }, {}, resolve));
     },
     exportOriginal() {
       return new Promise((resolve) => {
