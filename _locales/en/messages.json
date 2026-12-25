@@ -204,6 +204,7 @@
   "studyExportEmpty": { "message": "No saved sentences to export." },
   "studyExportDone": { "message": "Saved-sentence backup downloaded." },
   "studyExportFailed": { "message": "Could not export saved sentences." },
+  "studyExportTooLarge": { "message": "Saved sentences exceed the backup size limit. No file was downloaded; your collection is unchanged." },
   "studyImportTooLarge": { "message": "Backup file is too large; import stopped." },
   "studyImportInvalid": { "message": "This is not a valid saved-sentence backup." },
   "studyImportFull": { "message": "Import would exceed the saved-sentence limit; existing data is unchanged." },

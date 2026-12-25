@@ -204,6 +204,7 @@
   "studyExportEmpty": { "message": "没有可导出的收藏。" },
   "studyExportDone": { "message": "收藏备份已下载。" },
   "studyExportFailed": { "message": "导出收藏失败，请重试。" },
+  "studyExportTooLarge": { "message": "收藏过大，无法生成可恢复的备份。未下载文件，现有收藏不变。" },
   "studyImportTooLarge": { "message": "备份文件过大，已停止导入。" },
   "studyImportInvalid": { "message": "这不是有效的收藏备份。" },
   "studyImportFull": { "message": "导入后会超过收藏上限，未修改现有收藏。" },
