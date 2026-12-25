@@ -41,17 +41,31 @@
     return ((Number(hours) * 60 + Number(minutes)) * 60 + Number(seconds)) * 1000 + Number(frac);
   }
 
-  // Keep the wording and the punctuation; drop the styling. SRT files routinely
-  // carry <i>/<b>/<font> tags and ASS files carry {\an8}-style positioning, and
-  // none of that is part of the sentence we translate.
-  //
-  // A tag is removed WITHOUT leaving a space behind: a styled run is still the
-  // same sentence, and an inserted space would split Chinese words that were
-  // never separated in the text.
+  // SRT supports a small set of inline styles. Match complete tag names and
+  // conventional font attributes; comparisons like "x < y > z", unknown tags,
+  // and angle-bracketed placeholders are wording, not markup to discard.
+  const FONT_ATTR = String.raw`(?:color|face|size)[ \t]*=[ \t]*(?:"[^"<>]*"|'[^'<>]*'|[^\s"'=<>]+)`;
+  const SRT_STYLE = new RegExp(String.raw`<\/?(?:[bius]|font)[ \t]*>|<font(?:[ \t]+${FONT_ATTR})+[ \t]*>`, "gi");
+
+  // Some SRT writers embed ASS overrides. Only remove groups made ENTIRELY of
+  // known controls: ordinary sets, TeX, and unknown braced text stay literal.
+  const NUMBER = String.raw`[+-]?(?:\d+(?:\.\d+)?|\.\d+)`;
+  const PAIR = String.raw`${NUMBER}\s*,\s*${NUMBER}`;
+  const ASS_CONTROL = [
+    "an[1-9]|a(?:[1235679]|10|11)",       // modern / legacy alignment
+    "[ius][01]|b(?:[01]|[1-9]00)",        // emphasis and font weight
+    String.raw`(?:pos|org)\(\s*${PAIR}\s*\)`,   // placement
+    String.raw`(?:fs|bord|shad)${NUMBER}`,     // size, border, shadow
+    "[1-4]?c&H[0-9a-f]{1,6}&?"            // ASS colours
+  ].join("|");
+  const ASS_STYLE = new RegExp(String.raw`\{(?:\\(?:${ASS_CONTROL}))+\}`, "gi");
+
+  // Joining styled runs without inserting spaces keeps Chinese words intact.
+  // This produces plain text, not safe HTML; render it through textContent.
   function cleanText(lines) {
     return lines.join(" ")
-      .replace(/\{[^}]*\}/g, "")
-      .replace(/<[^>]*>/g, "")
+      .replace(ASS_STYLE, "")
+      .replace(SRT_STYLE, "")
       .replace(/\u00a0/g, " ")
       .replace(/[ \t]+/g, " ")
       .trim();

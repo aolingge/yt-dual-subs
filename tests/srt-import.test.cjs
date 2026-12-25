@@ -9,6 +9,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const { mountContent } = require('./harness.cjs');
 const path = require('node:path');
 const vm = require('node:vm');
 
@@ -192,4 +193,44 @@ test('the module is pure and its size limit is finite', () => {
   // No DOM, no storage, no network: the file's text is all this needs.
   const code = source.replace(/^\s*\/\/.*$/gm, '');
   assert.doesNotMatch(code, /document\.|chrome\.storage|fetch\(|XMLHttpRequest/);
+});
+
+test('math, placeholders and set-only cues keep their original wording and identity', () => {
+  const bodies = ['2 < 3 und 7 > 4', 'Menge {A, B}.', '{n, n+1}', '{n, n+2}', 'x<y, z>w', 'Wort <Begriff>'];
+  const clock = '00:00:00,000 --> 00:00:02,000';
+  const parsed = load().parse([...bodies, bodies[2]].map(text => clock + '\n' + text).join('\n\n'));
+  assert.ok(parsed);
+  assert.deepEqual(plain(parsed.cues.map(c => c.text)).sort(), [...bodies].sort());
+  assert.equal(parsed.dropped, 1, 'only the exact duplicate should be dropped');
+});
+
+test('only complete supported styles are removed, without spaces between runs', () => {
+  const clean = text => load().toCues('00:00:00,000 --> 00:00:01,000\n' + text)?.[0].text;
+  assert.equal(clean('{\\an8\\i1}<I>甲</I><B><u>乙</u></B><FONT face="A B" size=4 color=\'red\'>丙</FONT>{\\i0}'), '甲乙丙');
+  assert.equal(clean('{\\pos(10, -2.5)\\1c&HFFA012&}<s>A</s>B'), 'AB');
+  for (const literal of ['{}', '{\\alpha}', '{\\an8 extra}', '{\\an8\\unknown}',
+    '<mark>Probe</mark>', '<font-weight>', '<Index>', 'x < y', '{noch offen']) {
+    assert.equal(clean(literal), literal);
+  }
+  assert.equal(clean('{\\an8}<i></i>'), undefined);
+});
+
+test('local-file import keeps literal notation in storage, the overlay and the exported original', async () => {
+  const stored = {};
+  const ui = await mountContent({ skipCues: true,
+    videoId: 'mathdemo001', settings: { karaoke: false }, srtStorage: {
+      get(key, done) { done({ [key]: stored[key] }); },
+      set(values, done) { Object.assign(stored, values); done(); }
+    }
+  });
+  const sentence = 'K {x, y}: 2 < 3 und 7 > 4; <mark>Probe</mark>.';
+  const text = '00:00:00,000 --> 00:00:02,000\n{\\an8}<b>' + sentence + '</b>';
+  const reply = await ui.importSrt(text, 'notation.srt');
+  assert.deepEqual(plain(reply), { ok: true, count: 1, dropped: 0, name: 'notation.srt' });
+  assert.equal(stored['ytdsSrtV1:mathdemo001'].text, text);
+  assert.equal(ui.at(0.5).original, sentence);
+  assert.equal(ui.originalEl().children.map(span => span.textContent).join(''), sentence);
+  assert.equal((await ui.exportOriginal()).ok, true);
+  const exportedText = await ui.downloadedBlobs.at(-1).text();
+  assert.equal(load().toCues(exportedText)[0].text, sentence);
 });

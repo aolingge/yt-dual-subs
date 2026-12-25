@@ -28,3 +28,8 @@
 ## 2026-12-25 — Round-trip saved-sentence backups
 - Shared finite 12 MiB import/export limit (normal Chrome storage.local quota 10 MiB); compact v1 fallback if pretty JSON does not fit, localized error before unusable download, original collection unchanged.
 - Actual Chromium synthetic download/import using extension handlers and isolated storage: 930/930 saved sentences restored byte-identically vs zero on baseline. All 412 Node tests, 14 Python tests, 337 localization checks, exact size-limit and overflow tests passed. No actual installed extension or external video tested.
+
+## 2026-12-25 — Preserve literal notation in imported SRT captions
+- The importer now removes recognized SubRip styling and supported ASS override groups without erasing comparisons, mathematical sets, or unknown placeholders. A cue containing only a set is no longer discarded. The result remains plain text, not HTML.
+- On the unchanged parser the three new regressions failed: for example, `2 < 3 und 7 > 4` became `2 4` and `{n, n+1}` was dropped. The fixed parser passed all 14 focused cases. An independently generated matrix of 2,880 synthetic cues preserved the expected wording and timing in every case.
+- Full offline validation: Node 412/412 before and 415/415 after; Python 14/14 on both; manifest 3.12.6 and 337 localization keys on both. The import/display/export test drove the shipping import and export handlers, a simulated DOM and temporary in-memory storage, and re-read the resulting SRT Blob. No installed-browser session, real subtitle, media, account or translation service was used.
